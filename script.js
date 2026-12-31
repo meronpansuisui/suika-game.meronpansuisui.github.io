@@ -23,17 +23,17 @@ const GAME_OVER_LINE = 145;
 // ========================================
 
 const fruits = [
-    { name: "さくらんぼ", emoji: "🍒", image: "cherry.png", radius: 15, color: "#e53935", score: 1 },
-    { name: "いちご", emoji: "🍓", image: "strawberry.png", radius: 21, color: "#ef5350", score: 3 },
-    { name: "ぶどう", emoji: "🍇", image: "grape.png", radius: 27, color: "#8e44ad", score: 6 },
-    { name: "デコポン", emoji: "🍊", image: "dekopon.png", radius: 34, color: "#ff9800", score: 10 },
-    { name: "かき", emoji: "🍊", image: "persimmon.png", radius: 40, color: "#f57c00", score: 15 },
-    { name: "りんご", emoji: "🍎", image: "apple.png", radius: 47, color: "#e53935", score: 21 },
-    { name: "なし", emoji: "🍐", image: "pear.png", radius: 54, color: "#a5b832", score: 28 },
-    { name: "もも", emoji: "🍑", image: "peach.png", radius: 62, color: "#ff9eaa", score: 36 },
-    { name: "パイナップル", emoji: "🍍", image: "pineapple.png", radius: 70, color: "#fbc02d", score: 45 },
-    { name: "メロン", emoji: "🍈", image: "melon.png", radius: 79, color: "#66bb6a", score: 55 },
-    { name: "スイカ", emoji: "🍉", image: "watermelon.png", radius: 90, color: "#2e9d50", score: 70 }
+    { name: "すい", emoji: "🍒", image: "cherry.png", radius: 15, color: "#e53935", score: 1 },
+    { name: "りしゅんか", emoji: "🍓", image: "strawberry.png", radius: 21, color: "#ef5350", score: 3 },
+    { name: "こう", emoji: "🍇", image: "grape.png", radius: 27, color: "#8e44ad", score: 6 },
+    { name: "たくみ", emoji: "🍊", image: "dekopon.png", radius: 34, color: "#ff9800", score: 10 },
+    { name: "たいら", emoji: "🍊", image: "persimmon.png", radius: 40, color: "#f57c00", score: 15 },
+    { name: "だいち", emoji: "🍎", image: "apple.png", radius: 47, color: "#e53935", score: 21 },
+    { name: "まー", emoji: "🍐", image: "pear.png", radius: 54, color: "#a5b832", score: 28 },
+    { name: "りかちゃん", emoji: "🍑", image: "peach.png", radius: 62, color: "#ff9eaa", score: 36 },
+    { name: "らら", emoji: "🍍", image: "pineapple.png", radius: 70, color: "#fbc02d", score: 45 },
+    { name: "ぺこ", emoji: "🍈", image: "melon.png", radius: 79, color: "#66bb6a", score: 55 },
+    { name: "にゃー", emoji: "🍉", image: "watermelon.png", radius: 90, color: "#2e9d50", score: 70 }
 ];
 
 // ========================================
@@ -869,3 +869,54 @@ async function startGame() {
 
 // ゲーム開始
 startGame();
+
+
+// ==============================
+// サウンド設定
+// ==============================
+
+const bgm = new Audio("sounds/bgm.mp3");
+bgm.loop = true;
+bgm.volume = 0.25;
+
+const mergeSE = new Audio("sounds/merge.mp3");
+const bigMergeSE = new Audio("sounds/merge_big.mp3");
+const watermelonSE = new Audio("sounds/merge_watermelon.mp3");
+
+// SEを再生する関数
+function playSE(audio) {
+    const sound = audio.cloneNode();
+    sound.volume = audio.volume;
+    sound.play().catch(error => {
+        console.log("SEの再生に失敗しました:", error);
+    });
+}
+
+// BGMは最初のユーザー操作後に再生
+let bgmStarted = false;
+
+function startBGM() {
+    if (bgmStarted) return;
+
+    bgmStarted = true;
+    bgm.play().catch(error => {
+        console.log("BGMの再生に失敗しました:", error);
+        bgmStarted = false;
+    });
+}
+
+document.addEventListener("pointerdown", startBGM, { once: true });
+
+// 合体した果物に応じてSEを変更
+if (newLevel === 10) {
+    // スイカ完成
+    playSE(watermelonSE);
+
+} else if (newLevel >= 8) {
+    // パイナップル・メロン完成
+    playSE(bigMergeSE);
+
+} else {
+    // 通常の合体
+    playSE(mergeSE);
+}
