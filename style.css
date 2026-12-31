@@ -221,8 +221,6 @@ body {
     width: 100% !important;
     max-width: 100%;
     height: auto !important;
-
-    /* スマホで縦スクロールを許可 */
     touch-action: pan-y;
 }
 
@@ -343,17 +341,12 @@ body {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    width: 185px;
-    height: 53px;
+    width: 100%;
+    min-height: 53px;
     padding: 0;
     background: transparent;
     border-radius: 0;
-}
-
-/* 果物の名前を非表示 */
-
-.fruit-item span:not(.fruit-guide-image) {
-    display: none;
+    gap: 12px;
 }
 
 /* 果物画像 */
@@ -361,7 +354,18 @@ body {
 .fruit-item img,
 .fruit-item .fruit-guide-image {
     display: block;
+    flex-shrink: 0;
     object-fit: contain;
+}
+
+/* 果物の名前 */
+
+.fruit-item span:not(.fruit-guide-image) {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: bold;
+    color: #72543d;
+    white-space: nowrap;
 }
 
 /* 果物サイズ */
@@ -584,7 +588,7 @@ body {
         font-size: 10px;
     }
 
-    /* canvasの表示とスクロール */
+    /* canvasと縦スクロール */
 
     #game-canvas-container {
         width: 100%;
@@ -597,8 +601,6 @@ body {
         width: 100% !important;
         max-width: 100%;
         height: auto !important;
-
-        /* 縦方向のページスクロールを許可 */
         touch-action: pan-y;
     }
 
@@ -637,8 +639,13 @@ body {
     }
 
     .fruit-item {
-        width: 185px;
-        height: 48px;
+        width: 100%;
+        min-height: 48px;
+        gap: 12px;
+    }
+
+    .fruit-item span:not(.fruit-guide-image) {
+        font-size: 13px;
     }
 
     #fruit-list::before {
