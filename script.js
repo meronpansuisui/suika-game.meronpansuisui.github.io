@@ -134,6 +134,21 @@ const render = Render.create({
 const runner = Runner.create();
 
 // ========================================
+// canvas表示幅の調整
+// ========================================
+
+const canvas = render.canvas;
+
+// canvasを親要素の幅に合わせる
+canvas.style.width = "100%";
+canvas.style.maxWidth = "100%";
+canvas.style.height = "auto";
+canvas.style.display = "block";
+
+// スマホでゲーム画面を操作中にスクロールしないようにする
+canvas.style.touchAction = "none";
+
+// ========================================
 // ゲーム変数
 // ========================================
 
@@ -227,7 +242,10 @@ function randomFruitLevel() {
 function updateNextDisplay() {
     nextFruitDisplay.innerHTML = "";
 
-    const image = createFruitImageElement(nextFruitLevel, "next-fruit-image");
+    const image = createFruitImageElement(
+        nextFruitLevel,
+        "next-fruit-image"
+    );
 
     const displaySizes = [35, 45, 55, 65];
     const displaySize = displaySizes[nextFruitLevel];
@@ -455,7 +473,6 @@ Events.on(engine, "afterUpdate", function() {
 function endGame() {
     gameOver = true;
 
-    // ドラッグ中の場合は解除
     isTouchDragging = false;
     activeTouchPointerId = null;
 
@@ -467,21 +484,20 @@ function endGame() {
 // マウス・タッチ操作
 // ========================================
 
-const canvas = render.canvas;
-
-// スマホでゲーム画面を操作中にスクロールしないようにする
-canvas.style.touchAction = "none";
-
+// 表示上のcanvas座標をゲーム内部の座標に変換
 function moveFruit(event) {
     if (gameOver) return;
 
     const rect = canvas.getBoundingClientRect();
+
+    if (rect.width <= 0) return;
 
     const mouseX =
         (event.clientX - rect.left) * (WIDTH / rect.width);
 
     const radius = fruits[currentFruitLevel].radius;
 
+    // 果物がゲーム画面の左右の壁を超えないようにする
     fruitX = Math.max(
         radius + 10,
         Math.min(WIDTH - radius - 10, mouseX)
@@ -598,7 +614,14 @@ Events.on(render, "afterRender", function() {
 
     context.restore();
 
-    drawFruit(context, currentFruitLevel, fruitX, DROP_Y, data.radius, 0.9);
+    drawFruit(
+        context,
+        currentFruitLevel,
+        fruitX,
+        DROP_Y,
+        data.radius,
+        0.9
+    );
 
     const allBodies = Composite.allBodies(engine.world);
 
