@@ -8,6 +8,59 @@ const {
     Events
 } = Matter;
 
+
+// ==============================
+// サウンド設定
+// ==============================
+
+// BGM
+const bgm = new Audio("sounds/bgm.mp3");
+bgm.loop = true;
+bgm.volume = 0.25;
+
+// 合体SE
+const mergeSE = new Audio("sounds/merge.mp3");
+mergeSE.volume = 0.5;
+
+const bigMergeSE = new Audio("sounds/merge_big.mp3");
+bigMergeSE.volume = 0.6;
+
+const watermelonSE = new Audio("sounds/merge_watermelon.mp3");
+watermelonSE.volume = 0.7;
+
+
+// ==============================
+// SE再生関数
+// ==============================
+
+function playSE(audio) {
+    const sound = audio.cloneNode();
+    sound.volume = audio.volume;
+
+    sound.play().catch(error => {
+        console.log("SEの再生に失敗しました:", error);
+    });
+}
+
+
+// ==============================
+// BGM再生
+// ==============================
+
+let bgmStarted = false;
+
+function startBGM() {
+    if (bgmStarted) return;
+
+    bgm.play().then(() => {
+        bgmStarted = true;
+    }).catch(error => {
+        console.log("BGMの再生に失敗しました:", error);
+    });
+}
+
+document.addEventListener("pointerdown", startBGM, { once: true });
+
 // ========================================
 // ゲーム設定
 // ========================================
@@ -481,6 +534,21 @@ function mergeFruits(fruitA, fruitB) {
         merging.delete(fruitB.id);
 
     }, 50);
+
+    // 合体後の果物のレベルに応じてSEを変更
+
+    if (newLevel === 10) {
+        // スイカ完成
+        playSE(watermelonSE);
+
+    } else if (newLevel >= 8) {
+        // パイナップル・メロン完成
+        playSE(bigMergeSE);
+
+    } else {
+        // 通常の合体
+        playSE(mergeSE);
+    }
 }
 
 // ========================================
@@ -871,52 +939,3 @@ async function startGame() {
 startGame();
 
 
-// ==============================
-// サウンド設定
-// ==============================
-
-const bgm = new Audio("sounds/bgm.mp3");
-bgm.loop = true;
-bgm.volume = 0.25;
-
-const mergeSE = new Audio("sounds/merge.mp3");
-const bigMergeSE = new Audio("sounds/merge_big.mp3");
-const watermelonSE = new Audio("sounds/merge_watermelon.mp3");
-
-// SEを再生する関数
-function playSE(audio) {
-    const sound = audio.cloneNode();
-    sound.volume = audio.volume;
-    sound.play().catch(error => {
-        console.log("SEの再生に失敗しました:", error);
-    });
-}
-
-// BGMは最初のユーザー操作後に再生
-let bgmStarted = false;
-
-function startBGM() {
-    if (bgmStarted) return;
-
-    bgmStarted = true;
-    bgm.play().catch(error => {
-        console.log("BGMの再生に失敗しました:", error);
-        bgmStarted = false;
-    });
-}
-
-document.addEventListener("pointerdown", startBGM, { once: true });
-
-// 合体した果物に応じてSEを変更
-if (newLevel === 10) {
-    // スイカ完成
-    playSE(watermelonSE);
-
-} else if (newLevel >= 8) {
-    // パイナップル・メロン完成
-    playSE(bigMergeSE);
-
-} else {
-    // 通常の合体
-    playSE(mergeSE);
-}
