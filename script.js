@@ -13,40 +13,25 @@ const {
 // サウンド設定
 // ==============================
 
-// BGM
 const bgm = new Audio("sounds/bgm.mp3");
 bgm.loop = true;
 bgm.volume = 0.25;
 
-// 合体SE
-const mergeSE = new Audio("sounds/merge.mp3");
-mergeSE.volume = 0.5;
+const mergeSE = "sounds/merge.mp3";
+const bigMergeSE = "sounds/merge_big.mp3";
+const watermelonSE = "sounds/merge_watermelon.mp3";
 
-const bigMergeSE = new Audio("sounds/merge_big.mp3");
-bigMergeSE.volume = 0.6;
-
-const watermelonSE = new Audio("sounds/merge_watermelon.mp3");
-watermelonSE.volume = 0.7;
-
-
-// ==============================
-// SE再生関数
-// ==============================
-
-function playSE(audio) {
-    const sound = audio.cloneNode();
-    sound.volume = audio.volume;
+// SE再生
+function playSE(file, volume = 0.6) {
+    const sound = new Audio(file);
+    sound.volume = volume;
 
     sound.play().catch(error => {
-        console.log("SEの再生に失敗しました:", error);
+        console.error("SE再生エラー:", file, error);
     });
 }
 
-
-// ==============================
 // BGM再生
-// ==============================
-
 let bgmStarted = false;
 
 function startBGM() {
@@ -55,11 +40,11 @@ function startBGM() {
     bgm.play().then(() => {
         bgmStarted = true;
     }).catch(error => {
-        console.log("BGMの再生に失敗しました:", error);
+        console.error("BGM再生エラー:", error);
     });
 }
 
-document.addEventListener("pointerdown", startBGM, { once: true });
+document.addEventListener("pointerdown", startBGM);
 
 // ========================================
 // ゲーム設定
@@ -539,17 +524,17 @@ function mergeFruits(fruitA, fruitB) {
 
     if (newLevel === 10) {
         // スイカ完成
-        playSE(watermelonSE);
+        playSE(watermelonSE, 0.8);
 
     } else if (newLevel >= 8) {
         // パイナップル・メロン完成
-        playSE(bigMergeSE);
+        playSE(bigMergeSE, 0.7);
 
     } else {
         // 通常の合体
-        playSE(mergeSE);
+        playSE(mergeSE, 0.6);
     }
-}
+    }
 
 // ========================================
 // 衝突判定
