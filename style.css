@@ -1,0 +1,557 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, "Noto Sans JP", sans-serif;
+    background: #f8f3e9;
+    color: #5c4033;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 170px 430px 300px;
+    grid-template-areas:
+        "score title guide"
+        "score game guide"
+        "score footer guide";
+    justify-content: center;
+    align-items: start;
+    column-gap: 25px;
+}
+
+.game-header {
+    display: contents;
+}
+
+.title-area {
+    grid-area: title;
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.title-area h1 {
+    margin: 0 0 5px;
+    font-size: 28px;
+    color: #8b4513;
+}
+
+.title-area p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* スコア */
+
+.score-board {
+    grid-area: score;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 0;
+    align-self: center;
+}
+
+.score-box {
+    padding: 15px 10px;
+    background: #fff;
+    border: 2px solid #e8c99b;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.score-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #a07850;
+}
+
+.score-value {
+    display: block;
+    font-size: 25px;
+    font-weight: bold;
+    color: #8b4513;
+}
+
+/* ゲーム全体 */
+
+.game-area {
+    grid-area: game;
+    position: relative;
+    width: 430px;
+    border: 5px solid #bd8b56;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff0dc;
+}
+
+/* NEXT表示 */
+
+.game-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 100px;
+    padding: 8px 12px;
+    background: #fff;
+}
+
+.next-fruit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.next-label {
+    font-size: 14px;
+    font-weight: bold;
+    color: #8b4513;
+    white-space: nowrap;
+}
+
+#next-fruit-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 85px;
+    height: 85px;
+    flex-shrink: 0;
+}
+
+.next-fruit-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scale(1.2);
+}
+
+.game-instruction {
+    flex: 1;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: right;
+    color: #72543d;
+}
+
+/* ゲーム画面 */
+
+#game-canvas-container {
+    width: 100%;
+    line-height: 0;
+    background: #fff0dc;
+}
+
+#game-canvas-container canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* ゲームオーバー */
+
+#game-over-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 248, 237, 0.92);
+    text-align: center;
+}
+
+#game-over-screen.hidden {
+    display: none;
+}
+
+#game-over-screen h2 {
+    margin: 0 0 15px;
+    font-size: 32px;
+    color: #b94a48;
+}
+
+#game-over-screen p {
+    margin: 5px;
+}
+
+#final-score {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+#restart-button {
+    margin-top: 15px;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    background: #e69b4b;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#restart-button:hover {
+    background: #cf8030;
+}
+
+/* 果物の進化表 */
+
+.fruit-guide {
+    grid-area: guide;
+    width: 300px;
+    padding: 15px;
+    background: #fff;
+    border: 2px solid #e8c99b;
+    border-radius: 12px;
+    align-self: center;
+}
+
+.fruit-guide h2 {
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e8c99b;
+    font-size: 20px;
+    text-align: center;
+    color: #8b4513;
+}
+
+/* 果物一覧 */
+
+#fruit-list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    width: 100%;
+    padding: 5px 0;
+}
+
+/* 縦に伸びる矢印の線 */
+
+#fruit-list::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 20px;
+    left: 220px;
+    width: 3px;
+    background: #bd8b56;
+    border-radius: 3px;
+}
+
+/* 矢印の先端 */
+
+#fruit-list::after {
+    content: "";
+    position: absolute;
+    bottom: 10px;
+    left: 212px;
+    width: 15px;
+    height: 15px;
+    border-right: 3px solid #bd8b56;
+    border-bottom: 3px solid #bd8b56;
+    transform: rotate(45deg);
+}
+
+/* 果物1つ分の行 */
+
+.fruit-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 185px;
+    height: 53px;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+}
+
+/* 果物の名前を非表示 */
+
+.fruit-item span {
+    display: none;
+}
+
+/* 果物画像 */
+
+.fruit-item img {
+    display: block;
+    width: 70px;
+    height: 50px;
+    object-fit: contain;
+}
+
+/* 下に行くほど少しずつ大きくする */
+
+.fruit-item:nth-child(1) img {
+    width: 30px;
+    height: 30px;
+}
+
+.fruit-item:nth-child(2) img {
+    width: 34px;
+    height: 34px;
+}
+
+.fruit-item:nth-child(3) img {
+    width: 38px;
+    height: 38px;
+}
+
+.fruit-item:nth-child(4) img {
+    width: 42px;
+    height: 42px;
+}
+
+.fruit-item:nth-child(5) img {
+    width: 46px;
+    height: 46px;
+}
+
+.fruit-item:nth-child(6) img {
+    width: 50px;
+    height: 50px;
+}
+
+.fruit-item:nth-child(7) img {
+    width: 54px;
+    height: 54px;
+}
+
+.fruit-item:nth-child(8) img {
+    width: 58px;
+    height: 58px;
+}
+
+.fruit-item:nth-child(9) img {
+    width: 62px;
+    height: 62px;
+}
+
+.fruit-item:nth-child(10) img {
+    width: 66px;
+    height: 66px;
+}
+
+.fruit-item:nth-child(11) img {
+    width: 70px;
+    height: 70px;
+}
+
+/* スマホ用ヒントボタン */
+
+#hint-button {
+    display: none;
+}
+
+/* フッター */
+
+.game-footer {
+    grid-area: footer;
+    width: 430px;
+    margin-top: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: #8b7355;
+}
+
+/* タブレット */
+
+@media (max-width: 950px) {
+    body {
+        padding: 15px;
+    }
+
+    .game-container {
+        max-width: 700px;
+        grid-template-columns: 120px 430px;
+        grid-template-areas:
+            "title title"
+            "score game"
+            "guide guide"
+            "footer footer";
+        column-gap: 15px;
+        row-gap: 15px;
+    }
+
+    .title-area {
+        margin-bottom: 5px;
+    }
+
+    .score-board {
+        padding-top: 0;
+        align-self: center;
+    }
+
+    .fruit-guide {
+        width: 100%;
+        align-self: auto;
+    }
+
+    #fruit-list {
+        align-items: center;
+        max-width: 300px;
+        margin: 0 auto;
+    }
+
+    #fruit-list::before {
+        left: 220px;
+    }
+
+    #fruit-list::after {
+        left: 212px;
+    }
+
+    .game-footer {
+        width: 100%;
+    }
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .game-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .game-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .title-area {
+        width: 100%;
+        margin: 0;
+    }
+
+    .title-area h1 {
+        font-size: 24px;
+    }
+
+    .score-board {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        width: 100%;
+        padding: 0;
+        gap: 10px;
+        align-self: auto;
+    }
+
+    .score-box {
+        width: 130px;
+        padding: 8px;
+    }
+
+    .score-value {
+        font-size: 22px;
+    }
+
+    .game-area {
+        width: min(100%, 430px);
+    }
+
+    .game-top {
+        min-height: 85px;
+        padding: 5px 8px;
+        gap: 5px;
+    }
+
+    .next-fruit {
+        gap: 5px;
+    }
+
+    .next-label {
+        font-size: 12px;
+    }
+
+    #next-fruit-display {
+        width: 65px;
+        height: 65px;
+    }
+
+    .next-fruit-image {
+        width: 65px;
+        height: 65px;
+    }
+
+    .game-instruction {
+        font-size: 10px;
+    }
+
+    #hint-button {
+        display: block;
+        width: min(100%, 430px);
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        background: #e69b4b;
+        color: white;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .fruit-guide {
+        display: none;
+        width: min(100%, 430px);
+        align-self: auto;
+    }
+
+    .fruit-guide.open {
+        display: block;
+    }
+
+    #fruit-list {
+        align-items: center;
+        max-width: 300px;
+        margin: 0 auto;
+        gap: 4px;
+    }
+
+    .fruit-item {
+        width: 185px;
+        height: 48px;
+    }
+
+    #fruit-list::before {
+        top: 10px;
+        bottom: 18px;
+        left: 220px;
+    }
+
+    #fruit-list::after {
+        bottom: 8px;
+        left: 212px;
+    }
+
+    .game-footer {
+        width: 100%;
+        margin-top: 0;
+    }
+}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>粋家ゲーム</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="game-container">
+
+        <header class="game-header">
+            <div class="title-area">
+                <h1>粋家ゲーム</h1>
+                <p>霜鳥を落として、最強の霜鳥家を作ろう！</p>
+            </div>
+
+            <div class="score-board">
+                <div class="score-box">
+                    <span class="score-label">SCORE</span>
+                    <span id="score" class="score-value">0</span>
+                </div>
+
+                <div class="score-box">
+                    <span class="score-label">BEST</span>
+                    <span id="best-score" class="score-value">0</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="game-area">
+
+            <div class="game-top">
+                <div class="next-fruit">
+                    <span class="next-label">NEXT</span>
+                    <div id="next-fruit-display"></div>
+                </div>
+
+                <p class="game-instruction">
+                    霜鳥を落として合体させ、最強の霜鳥家を作ろう！
+                </p>
+            </div>
+
+            <div id="game-canvas-container"></div>
+
+            <div id="game-over-screen" class="hidden">
+                <h2>GAME OVER</h2>
+                <p>最終スコア</p>
+                <p id="final-score">0</p>
+                <button id="restart-button">もう一度遊ぶ</button>
+            </div>
+
+        </section>
+
+        <button id="hint-button">家系図を見る ＋</button>
+
+        <aside id="fruit-guide" class="fruit-guide">
+            <h2>霜鳥家 : 家系図</h2>
+            <div id="fruit-list"></div>
+        </aside>
+
+        <footer class="game-footer">
+            <p>同じ霜鳥をくっつけて進化させよう！</p>
+        </footer>
+
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
