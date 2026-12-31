@@ -147,6 +147,10 @@ let fruitX = WIDTH / 2;
 let lastDropTime = 0;
 let gameOver = false;
 
+// スマホのドラッグ状態
+let isTouchDragging = false;
+let activeTouchPointerId = null;
+
 const merging = new Set();
 const dangerTimers = new Map();
 
@@ -178,10 +182,6 @@ function updateScore() {
 
     bestScoreElement.textContent = bestScore;
 }
-
-// ========================================
-// 果物の抽選
-// ========================================
 
 // ========================================
 // 果物の抽選
@@ -229,7 +229,6 @@ function updateNextDisplay() {
 
     const image = createFruitImageElement(nextFruitLevel, "next-fruit-image");
 
-    // NEXT内での果物の表示サイズ
     const displaySizes = [35, 45, 55, 65];
     const displaySize = displaySizes[nextFruitLevel];
 
@@ -456,6 +455,10 @@ Events.on(engine, "afterUpdate", function() {
 function endGame() {
     gameOver = true;
 
+    // ドラッグ中の場合は解除
+    isTouchDragging = false;
+    activeTouchPointerId = null;
+
     finalScoreElement.textContent = score;
     gameOverScreen.classList.remove("hidden");
 }
@@ -465,6 +468,9 @@ function endGame() {
 // ========================================
 
 const canvas = render.canvas;
+
+// スマホでゲーム画面を操作中にスクロールしないようにする
+canvas.style.touchAction = "none";
 
 function moveFruit(event) {
     if (gameOver) return;
@@ -482,13 +488,79 @@ function moveFruit(event) {
     );
 }
 
-canvas.addEventListener("pointermove", moveFruit);
+// マウスは従来どおり、移動だけ行う
+// スマホはドラッグ中だけ移動する
+canvas.addEventListener("pointermove", function(event) {
+    if (event.pointerType === "touch") {
+        if (
+            !isTouchDragging ||
+            event.pointerId !== activeTouchPointerId
+        ) {
+            return;
+        }
 
+        event.preventDefault();
+        moveFruit(event);
+        return;
+    }
+
+    moveFruit(event);
+});
+
+// タッチ開始・PCクリック
 canvas.addEventListener("pointerdown", function(event) {
+    if (gameOver) return;
+
     event.preventDefault();
 
     moveFruit(event);
+
+    if (event.pointerType === "touch") {
+        // スマホ：果物をつかんでドラッグ開始
+        isTouchDragging = true;
+        activeTouchPointerId = event.pointerId;
+
+        canvas.setPointerCapture(event.pointerId);
+
+        return;
+    }
+
+    // PC：従来どおりクリックした瞬間に落下
     dropFruit();
+});
+
+// スマホ：指を離したら落下
+canvas.addEventListener("pointerup", function(event) {
+    if (event.pointerType !== "touch") return;
+
+    if (
+        !isTouchDragging ||
+        event.pointerId !== activeTouchPointerId
+    ) {
+        return;
+    }
+
+    event.preventDefault();
+
+    // 指を離した位置を最終位置にする
+    moveFruit(event);
+
+    // ドラッグ終了
+    isTouchDragging = false;
+    activeTouchPointerId = null;
+
+    // 果物を落とす
+    dropFruit();
+});
+
+// タッチ操作がキャンセルされた場合も解除
+canvas.addEventListener("pointercancel", function(event) {
+    if (event.pointerType !== "touch") return;
+
+    if (event.pointerId !== activeTouchPointerId) return;
+
+    isTouchDragging = false;
+    activeTouchPointerId = null;
 });
 
 // ========================================
@@ -596,6 +668,10 @@ function restartGame() {
 
     fruitX = WIDTH / 2;
     lastDropTime = 0;
+
+    // タッチ操作の状態をリセット
+    isTouchDragging = false;
+    activeTouchPointerId = null;
 
     merging.clear();
     dangerTimers.clear();
