@@ -1,3 +1,4 @@
+
 const {
     Engine,
     Render,
@@ -17,6 +18,10 @@ const HEIGHT = 640;
 const DROP_Y = 85;
 const GAME_OVER_LINE = 145;
 
+// ========================================
+// 果物データ
+// ========================================
+
 const fruits = [
     { name: "さくらんぼ", emoji: "🍒", image: "cherry.png", radius: 15, color: "#e53935", score: 1 },
     { name: "いちご", emoji: "🍓", image: "strawberry.png", radius: 21, color: "#ef5350", score: 3 },
@@ -32,24 +37,81 @@ const fruits = [
 ];
 
 // ========================================
+// HTML要素
+// ========================================
+
+const scoreElement = document.getElementById("score");
+const bestScoreElement = document.getElementById("best-score");
+const nextFruitDisplay = document.getElementById("next-fruit-display");
+
+const gameOverScreen = document.getElementById("game-over-screen");
+const finalScoreElement = document.getElementById("final-score");
+
+const hintButton = document.getElementById("hint-button");
+const fruitGuide = document.getElementById("fruit-guide");
+
+const loadingScreen = document.getElementById("loading-screen");
+const loadingProgress = document.getElementById("loading-progress");
+const loadingPercent = document.getElementById("loading-percent");
+
+// ========================================
 // PNG画像の読み込み
 // ========================================
 
 const fruitImages = fruits.map((fruit) => {
     const image = new Image();
     image.src = `images/${fruit.image}`;
-
-    image.onload = () => {
-        updateNextDisplay();
-        createFruitGuide();
-    };
-
-    image.onerror = () => {
-        // PNGがない場合は絵文字表示に切り替える
-    };
-
     return image;
 });
+
+let loadedImageCount = 0;
+
+function updateLoadingProgress() {
+    loadedImageCount++;
+
+    const percent = Math.round(
+        (loadedImageCount / fruitImages.length) * 100
+    );
+
+    if (loadingProgress) {
+        loadingProgress.style.width = `${percent}%`;
+    }
+
+    if (loadingPercent) {
+        loadingPercent.textContent = `${percent}%`;
+    }
+}
+
+// すべての画像の読み込み完了を待つ
+function loadAllImages() {
+    const promises = fruitImages.map((image) => {
+        return new Promise((resolve) => {
+
+            if (image.complete) {
+                updateLoadingProgress();
+                resolve();
+                return;
+            }
+
+            image.onload = () => {
+                updateLoadingProgress();
+                resolve();
+            };
+
+            image.onerror = () => {
+                console.warn("画像を読み込めませんでした:", image.src);
+                updateLoadingProgress();
+                resolve();
+            };
+        });
+    });
+
+    return Promise.all(promises);
+}
+
+// ========================================
+// 画像・絵文字の描画
+// ========================================
 
 function drawFruit(context, level, x, y, radius, alpha = 1) {
     const fruit = fruits[level];
@@ -94,6 +156,7 @@ function createFruitImageElement(level, className = "") {
 
     if (image && image.complete && image.naturalWidth > 0) {
         const element = document.createElement("img");
+
         element.src = image.src;
         element.alt = fruit.name;
         element.className = className;
@@ -104,6 +167,7 @@ function createFruitImageElement(level, className = "") {
     }
 
     const fallback = document.createElement("span");
+
     fallback.textContent = fruit.emoji;
     fallback.className = className;
     fallback.setAttribute("aria-label", fruit.name);
@@ -139,49 +203,44 @@ const runner = Runner.create();
 
 const canvas = render.canvas;
 
-// canvasを親要素の幅に合わせる
 canvas.style.width = "100%";
 canvas.style.maxWidth = "100%";
 canvas.style.height = "auto";
 canvas.style.display = "block";
 
-// スマホでゲーム画面を操作中にスクロールしないようにする
-canvas.style.touchAction = "none";
+// 縦方向のページスクロールを許可
+canvas.style.touchAction = "pan-y";
 
 // ========================================
 // ゲーム変数
 // ========================================
 
 let score = 0;
-let bestScore = Number(localStorage.getItem("suikaBestScore")) || 0;
+
+let bestScore =
+    Number(localStorage.getItem("suikaBestScore")) || 0;
 
 let currentFruitLevel = 0;
 let nextFruitLevel = 0;
 
 let fruitX = WIDTH / 2;
 let lastDropTime = 0;
-let gameOver = false;
 
-// スマホのドラッグ状態
+let gameOver = false;
+let gameReady = false;
+
+// タッチ操作
 let isTouchDragging = false;
 let activeTouchPointerId = null;
 
+let touchStartX = 0;
+let touchStartY = 0;
+
+let touchGesture = "none";
+
+// 果物の合体管理
 const merging = new Set();
 const dangerTimers = new Map();
-
-// ========================================
-// HTML要素
-// ========================================
-
-const scoreElement = document.getElementById("score");
-const bestScoreElement = document.getElementById("best-score");
-const nextFruitDisplay = document.getElementById("next-fruit-display");
-
-const gameOverScreen = document.getElementById("game-over-screen");
-const finalScoreElement = document.getElementById("final-score");
-
-const hintButton = document.getElementById("hint-button");
-const fruitGuide = document.getElementById("fruit-guide");
 
 // ========================================
 // スコア
@@ -220,6 +279,7 @@ function randomFruitLevel() {
         } else {
             newLevel = 3;
         }
+
     } while (
         newLevel === previousFruitLevel &&
         sameFruitCount >= 3
@@ -342,7 +402,7 @@ function createContainer() {
 // ========================================
 
 function dropFruit() {
-    if (gameOver) return;
+    if (!gameReady || gameOver) return;
 
     const now = Date.now();
 
@@ -369,7 +429,8 @@ function dropFruit() {
 // ========================================
 
 function mergeFruits(fruitA, fruitB) {
-    if (gameOver) return;
+    if (!gameReady || gameOver) return;
+
     if (!fruitA.plugin || !fruitB.plugin) return;
 
     const levelA = fruitA.plugin.level;
@@ -388,8 +449,11 @@ function mergeFruits(fruitA, fruitB) {
     merging.add(fruitA.id);
     merging.add(fruitB.id);
 
-    const newX = (fruitA.position.x + fruitB.position.x) / 2;
-    const newY = (fruitA.position.y + fruitB.position.y) / 2;
+    const newX =
+        (fruitA.position.x + fruitB.position.x) / 2;
+
+    const newY =
+        (fruitA.position.y + fruitB.position.y) / 2;
 
     const newLevel = levelA + 1;
 
@@ -442,7 +506,7 @@ Events.on(engine, "collisionStart", function(event) {
 // ========================================
 
 Events.on(engine, "afterUpdate", function() {
-    if (gameOver) return;
+    if (!gameReady || gameOver) return;
 
     const allBodies = Composite.allBodies(engine.world);
     const now = Date.now();
@@ -464,6 +528,7 @@ Events.on(engine, "afterUpdate", function() {
                 endGame();
                 return;
             }
+
         } else {
             dangerTimers.delete(body.id);
         }
@@ -475,18 +540,18 @@ function endGame() {
 
     isTouchDragging = false;
     activeTouchPointerId = null;
+    touchGesture = "none";
 
     finalScoreElement.textContent = score;
     gameOverScreen.classList.remove("hidden");
 }
 
 // ========================================
-// マウス・タッチ操作
+// 座標変換・果物移動
 // ========================================
 
-// 表示上のcanvas座標をゲーム内部の座標に変換
 function moveFruit(event) {
-    if (gameOver) return;
+    if (!gameReady || gameOver) return;
 
     const rect = canvas.getBoundingClientRect();
 
@@ -497,17 +562,24 @@ function moveFruit(event) {
 
     const radius = fruits[currentFruitLevel].radius;
 
-    // 果物がゲーム画面の左右の壁を超えないようにする
     fruitX = Math.max(
         radius + 10,
         Math.min(WIDTH - radius - 10, mouseX)
     );
 }
 
-// マウスは従来どおり、移動だけ行う
-// スマホはドラッグ中だけ移動する
+// ========================================
+// マウス・タッチ操作
+// ========================================
+
+// PC：マウス移動
+// スマホ：横方向のドラッグだけ果物を移動
+
 canvas.addEventListener("pointermove", function(event) {
+    if (!gameReady || gameOver) return;
+
     if (event.pointerType === "touch") {
+
         if (
             !isTouchDragging ||
             event.pointerId !== activeTouchPointerId
@@ -515,37 +587,73 @@ canvas.addEventListener("pointermove", function(event) {
             return;
         }
 
-        event.preventDefault();
-        moveFruit(event);
+        const dx = event.clientX - touchStartX;
+        const dy = event.clientY - touchStartY;
+
+        // まだ移動方向が決まっていない場合
+        if (touchGesture === "pending") {
+
+            // 少しの移動は無視
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+                return;
+            }
+
+            // 縦方向の移動ならスクロール
+            if (Math.abs(dy) > Math.abs(dx)) {
+                touchGesture = "vertical";
+                isTouchDragging = false;
+                return;
+            }
+
+            // 横方向の移動なら果物を操作
+            touchGesture = "horizontal";
+        }
+
+        if (touchGesture === "horizontal") {
+            moveFruit(event);
+        }
+
         return;
     }
 
+    // PCのマウス操作
     moveFruit(event);
 });
 
+// ========================================
 // タッチ開始・PCクリック
+// ========================================
+
 canvas.addEventListener("pointerdown", function(event) {
-    if (gameOver) return;
-
-    event.preventDefault();
-
-    moveFruit(event);
+    if (!gameReady || gameOver) return;
 
     if (event.pointerType === "touch") {
-        // スマホ：果物をつかんでドラッグ開始
+
         isTouchDragging = true;
         activeTouchPointerId = event.pointerId;
 
-        canvas.setPointerCapture(event.pointerId);
+        touchStartX = event.clientX;
+        touchStartY = event.clientY;
 
+        touchGesture = "pending";
+
+        moveFruit(event);
+
+        // ブラウザの縦スクロールを妨げない
         return;
     }
 
-    // PC：従来どおりクリックした瞬間に落下
+    // PC：クリックした瞬間に落下
+    event.preventDefault();
+
+    moveFruit(event);
     dropFruit();
 });
 
-// スマホ：指を離したら落下
+// ========================================
+// タッチ終了
+// ========================================
+
 canvas.addEventListener("pointerup", function(event) {
     if (event.pointerType !== "touch") return;
 
@@ -556,20 +664,24 @@ canvas.addEventListener("pointerup", function(event) {
         return;
     }
 
-    event.preventDefault();
+    const wasTap = touchGesture === "pending";
+    const wasHorizontal = touchGesture === "horizontal";
 
-    // 指を離した位置を最終位置にする
-    moveFruit(event);
+    // 縦スクロールなら落とさない
+    if (wasTap || wasHorizontal) {
+        moveFruit(event);
+        dropFruit();
+    }
 
-    // ドラッグ終了
     isTouchDragging = false;
     activeTouchPointerId = null;
-
-    // 果物を落とす
-    dropFruit();
+    touchGesture = "none";
 });
 
-// タッチ操作がキャンセルされた場合も解除
+// ========================================
+// タッチ操作のキャンセル
+// ========================================
+
 canvas.addEventListener("pointercancel", function(event) {
     if (event.pointerType !== "touch") return;
 
@@ -577,6 +689,7 @@ canvas.addEventListener("pointercancel", function(event) {
 
     isTouchDragging = false;
     activeTouchPointerId = null;
+    touchGesture = "none";
 });
 
 // ========================================
@@ -599,16 +712,24 @@ Events.on(render, "afterRender", function() {
 
     context.restore();
 
-    if (gameOver) return;
+    if (!gameReady || gameOver) return;
 
     const data = fruits[currentFruitLevel];
 
+    // 落下前の果物
     context.save();
 
     context.globalAlpha = 0.65;
 
     context.beginPath();
-    context.arc(fruitX, DROP_Y, data.radius, 0, Math.PI * 2);
+    context.arc(
+        fruitX,
+        DROP_Y,
+        data.radius,
+        0,
+        Math.PI * 2
+    );
+
     context.fillStyle = data.color;
     context.fill();
 
@@ -623,6 +744,7 @@ Events.on(render, "afterRender", function() {
         0.9
     );
 
+    // 落下済みの果物
     const allBodies = Composite.allBodies(engine.world);
 
     for (const body of allBodies) {
@@ -641,7 +763,7 @@ Events.on(render, "afterRender", function() {
 });
 
 // ========================================
-// 果物一覧
+// 果物一覧・家系図
 // ========================================
 
 function createFruitGuide() {
@@ -663,6 +785,7 @@ function createFruitGuide() {
 
         item.appendChild(fruitImage);
         item.appendChild(name);
+
         fruitList.appendChild(item);
     });
 }
@@ -686,15 +809,17 @@ hintButton.addEventListener("click", function() {
 // ========================================
 
 function restartGame() {
+    if (!gameReady) return;
+
     gameOver = false;
     score = 0;
 
     fruitX = WIDTH / 2;
     lastDropTime = 0;
 
-    // タッチ操作の状態をリセット
     isTouchDragging = false;
     activeTouchPointerId = null;
+    touchGesture = "none";
 
     merging.clear();
     dangerTimers.clear();
@@ -717,10 +842,30 @@ document.getElementById("restart-button")
 // ゲーム起動
 // ========================================
 
-createContainer();
-createFruitGuide();
-initializeFruits();
-updateScore();
+async function startGame() {
 
-Render.run(render);
-Runner.run(runner, engine);
+    // 画像の読み込みが完了するまで待つ
+    await loadAllImages();
+
+    // 家系図を作成
+    createFruitGuide();
+
+    // ゲームの初期設定
+    createContainer();
+    initializeFruits();
+    updateScore();
+
+    // ゲーム開始
+    gameReady = true;
+
+    Render.run(render);
+    Runner.run(runner, engine);
+
+    // ローディング画面を非表示
+    if (loadingScreen) {
+        loadingScreen.style.display = "none";
+    }
+}
+
+// ゲーム開始
+startGame();
